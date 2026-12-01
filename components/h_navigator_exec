@@ -2,7 +2,7 @@
 source /usr/local/lib/h-linux-env.hash
 
 # -----------------------------------------------------------------------------
-# H Navigator - Version 7.0.0-5
+# H Navigator - Version 7.0.0sp1
 #
 # Copyright (c) 2026 Harmonious Platform Systems
 #   https://www.freedompublishersunion.net
@@ -14,6 +14,10 @@ source /usr/local/lib/h-linux-env.hash
 
 # CHANGELOG NOTABLES
 #
+# Version 7.0.0sp1 (Service Pack 1) introduced an entirely rebuilt execution pipeline, written entirely in Rust.
+    # Introduced own included terminal console, compiled at install/upgrade (rust)
+    # Introduced H Navigator H-DOS
+    # Recompiled netcheck binary with -r arg for extended portability
 # Version 7.0.0 now includes automatic compile with precompiled executable binary fallback, and linking to bpc module
     # smart ui bootstrap
     # gtk4 w/ dark-mode
@@ -124,7 +128,7 @@ echo "With AI, Search Bridge and SEXTANT."
 echo "⛓️ Secured by Gobble Chain v2 Cryptographic Entropy."
 echo
 $HOME/.hwm/scripts/h_navigator_version_patch --version
-echo "Version 7.0.0, built on Brave Origin. 🔥 [Patched with Singleton Jailbreak]"
+echo "Version 7.0.0 (Service Pack 1), built on Brave Origin. 🔥 [Patched with Singleton Jailbreak]"
 echo
 echo "Loaded."
 echo "running"
@@ -298,14 +302,67 @@ fi
 
 
 # unstable exec < USE THIS BLOCK
-h-navigator \
-    --gtk-version=4 \
-    --user-data-dir="$HOME/.config/BraveSoftware/Brave-Browser" \
-    --disk-cache-dir="$H_RAM_CACHE" \
-    --proxy-server="192.168.1.69:800" \
-    --load-extension="$HOME/.hwm/extensions/cloaq,$HOME/.hwm/modules/bypass-paywalls-chrome-clean-master" \
-    --silent-debugger-extension-api \
-    &>"$HOME/null/h-navigator.output" &
+#h-navigator \
+#    --gtk-version=4 \
+#    --user-data-dir="$HOME/.config/BraveSoftware/Brave-Browser" \
+#    --disk-cache-dir="$H_RAM_CACHE" \
+#    --proxy-server="192.168.1.69:800" \
+#    --load-extension="$HOME/.hwm/extensions/cloaq,$HOME/.hwm/modules/bypass-paywalls-chrome-clean-master" \
+#    --silent-debugger-extension-api \
+#    &>"$HOME/null/h-navigator.output" &
+
+# experimental exec
+#H_NAV_SWITCHES=(
+#    --gtk-version=4
+#    --user-data-dir="$HOME/.config/BraveSoftware/Brave-Browser"
+#    --disk-cache-dir="$H_RAM_CACHE"
+#    --proxy-server="192.168.1.69:800"
+#    --load-extension="$HOME/.hwm/extensions/cloaq,$HOME/.hwm/modules/bypass-paywalls-chrome-clean-master"
+#    --silent-debugger-extension-api
+#    --enable-gpu-rasterization
+#    --enable-quic
+#    --enable-zero-copy
+#    --ignore-gpu-blocklist
+#    --javascript-harmony
+#)
+#
+#H_NAV_ENABLE_FEATURES=(
+#    AdblockDATCache
+#    BackgroundResourceFetch
+#    BraveShredFeature
+#    ChildProcessSecurityPolicyRust:policy/rust-only
+#    DefaultANGLEVulkan
+#    DiskCacheBackendExperiment:backend/sql
+#    DsePreload2
+#    EnableDynamicRouteFetching
+#    ExtensionsManifestV2
+#    FileSystemAccessAPI
+#    ParallelDownloading
+#    PdfBrotliDecode
+#    Prerender2
+#    RustyJpegFeature
+#    SearchNavigationPrefetch
+#    SkiaGraphite
+#    StrictOriginIsolation
+#    V8VmFuture
+#    Vulkan
+#)
+#
+#H_NAV_DISABLE_FEATURES=(
+#    WaylandSessionManagement
+#)
+#
+#ENABLE_FEATURES_STR=$(IFS=,; echo "${H_NAV_ENABLE_FEATURES[*]}")
+#DISABLE_FEATURES_STR=$(IFS=,; echo "${H_NAV_DISABLE_FEATURES[*]}")
+#
+#h-navigator \
+#    "${H_NAV_SWITCHES[@]}" \
+#    --enable-features="$ENABLE_FEATURES_STR" \
+#    --disable-features="$DISABLE_FEATURES_STR" \
+#    &>"$HOME/null/h-navigator.output" &
+
+H_RAM_CACHE="$H_RAM_CACHE" $HOME/.hwm/scripts/execute-bin "$@" &
+
 
 LAUNCHER_PID=$!
 
@@ -373,7 +430,7 @@ fi
         fi
 
         # Apply the Singleton Jailbreak patched title
-        xdotool set_window --name "H Navigator [!CRACKED by cipheranarchist!]. Version 7.0.0, built on Brave Origin. [Patched with Singleton Jailbreak]" "$WID"
+        xdotool set_window --name "H Navigator [!CRACKED by cipheranarchist!]. Version 7.0.0 (Service Pack 1), built on Brave Origin. [Patched with Singleton Jailbreak]" "$WID"
     done
     sleep 2
   done ) &

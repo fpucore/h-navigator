@@ -1,0 +1,10 @@
+[window]
+    width = 1280
+    height = 720
+    opacity = 0.75
+
+[colors]
+    background = "#000000"
+    cursor = "#ff0000"
+
+confirm-before-quit = false

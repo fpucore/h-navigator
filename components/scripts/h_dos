@@ -1,0 +1,293 @@
+#!/bin/hash
+source /usr/local/lib/h-linux-env.hash
+
+# -----------------------------------------------------------------------------
+# H-Navigator DOS (H-DOS) - Version 1.0.0
+# Copyright (c) 2026 Harmonious Platform Systems
+# https://www.freedompublishersunion.net
+#
+# H-Navigator component: persistent DOS-style workspace and command interpreter.
+# -----------------------------------------------------------------------------
+
+HDOS_VERSION="1.0.0"
+HDOS_BASE="$HOME/.hwm/h-navigator/h-dos"
+HDOS_BASE_SHORT="h-navigator/h-dos"
+HDOS_ROOT="$HDOS_BASE"
+HDOS_BIN="$HDOS_ROOT/bin"
+HDOS_CWD="$HDOS_ROOT"
+HDOS_RUNNING=1
+
+# Keep the virtual drive rooted at the H-DOS workspace.
+mkdir -p "$HDOS_ROOT" "$HDOS_ROOT/system/config" "$HDOS_BIN" \
+         "$HDOS_ROOT/home" "$HDOS_ROOT/projects" "$HDOS_ROOT/temp" \
+         "$HDOS_ROOT/data" || {
+    printf 'H-DOS: unable to initialise workspace: %s\n' "$HDOS_ROOT" >&2
+    exit 1
+}
+
+HDOS_ROOT_REAL="$(realpath -e -- "$HDOS_ROOT" 2>/dev/null)" || {
+    printf 'H-DOS: unable to resolve workspace directory.\n' >&2
+    exit 1
+}
+HDOS_BIN_REAL="$(realpath -e -- "$HDOS_BIN" 2>/dev/null)" || {
+    printf 'H-DOS: unable to resolve BIN directory.\n' >&2
+    exit 1
+}
+HDOS_CWD="$HDOS_ROOT_REAL"
+
+# Convert DOS paths to host paths, normalise them, and reject paths outside C:\.
+# realpath -m also resolves existing symlinks before the boundary check.
+hdos_resolve() {
+    local input="$1"
+    local candidate
+    local resolved
+
+    input="${input//\\//}"
+    if [[ "$input" =~ ^[Cc]: ]]; then
+        input="${input:2}"
+    elif [[ "$input" == [A-Za-z]:* ]]; then
+        printf 'H-DOS: only drive C: is available.\n' >&2
+        return 1
+    fi
+
+    if [[ "$input" == /* ]]; then
+        candidate="$HDOS_ROOT_REAL$input"
+    else
+        candidate="$HDOS_CWD/$input"
+    fi
+
+    resolved="$(realpath -m -- "$candidate" 2>/dev/null)" || {
+        printf 'H-DOS: invalid path.\n' >&2
+        return 1
+    }
+
+    case "$resolved" in
+        "$HDOS_ROOT_REAL"|"$HDOS_ROOT_REAL"/*)
+            printf '%s\n' "$resolved"
+            ;;
+        *)
+            printf 'H-DOS: access outside C:\\ is not permitted.\n' >&2
+            return 1
+            ;;
+    esac
+}
+
+hdos_dos_path() {
+    local path="$1"
+    local relative="${path#"$HDOS_ROOT_REAL"}"
+    relative="${relative//\//\\}"
+    [[ -n "$relative" ]] || relative="\\"
+    printf 'C:%s' "$relative"
+}
+
+hdos_help() {
+    cat <<'HELP'
+H-Navigator DOS (H-DOS) command reference
+
+  DIR <path>              List directory contents
+  CD <path>               Change the current directory
+  MD | MKDIR <path>       Create a directory
+  RD | RMDIR <path>       Remove an empty directory
+  COPY <source> <dest>    Copy a file
+  MOVE <source> <dest>    Move a file
+  DEL | ERASE <path>      Delete a file
+  REN <old> <new>         Rename a file
+  TYPE <file>             Display a text file
+  CLS                     Clear the screen
+  VER                     Display H-DOS version
+  HELP                    Display this help
+  EXIT | QUIT             Leave H-DOS
+
+Programs placed in C:\BIN can be launched by name. H-DOS searches only
+that directory; it does not search the host PATH. Only native ELF binaries
+are launched by this initial release.
+HELP
+}
+
+hdos_dir() {
+    local target="$HDOS_CWD"
+    if [[ -n "$1" ]]; then
+        target="$(hdos_resolve "$1")" || return 1
+    fi
+    if [[ ! -d "$target" ]]; then
+        printf 'H-DOS: not a directory: %s\n' "$1" >&2
+        return 1
+    fi
+    printf ' Directory of %s\n\n' "$(hdos_dos_path "$target")"
+    ls -la -- "$target"
+}
+
+hdos_cd() {
+    local target
+    if [[ -z "$1" ]]; then
+        printf '%s\n' "$(hdos_dos_path "$HDOS_CWD")"
+        return 0
+    fi
+    target="$(hdos_resolve "$1")" || return 1
+    if [[ ! -d "$target" ]]; then
+        printf 'H-DOS: directory not found: %s\n' "$1" >&2
+        return 1
+    fi
+    HDOS_CWD="$(realpath -e -- "$target")" || return 1
+    builtin cd -- "$HDOS_CWD" || return 1
+}
+
+hdos_mkdir() {
+    local target
+    [[ -n "$1" ]] || { printf 'Usage: MD <path>\n'; return 2; }
+    target="$(hdos_resolve "$1")" || return 1
+    mkdir -- "$target"
+}
+
+hdos_rmdir() {
+    local target
+    [[ -n "$1" ]] || { printf 'Usage: RD <path>\n'; return 2; }
+    target="$(hdos_resolve "$1")" || return 1
+    [[ "$target" != "$HDOS_ROOT_REAL" ]] || {
+        printf 'H-DOS: cannot remove the C:\\ root.\n' >&2
+        return 1
+    }
+    rmdir -- "$target"
+}
+
+hdos_copy() {
+    local source destination
+    [[ -n "$1" && -n "$2" ]] || { printf 'Usage: COPY <src> <dest>\n'; return 2; }
+    source="$(hdos_resolve "$1")" || return 1
+    destination="$(hdos_resolve "$2")" || return 1
+    [[ -f "$source" ]] || { printf 'H-DOS: source file not found.\n' >&2; return 1; }
+    cp -- "$source" "$destination"
+}
+
+hdos_move() {
+    local source destination
+    [[ -n "$1" && -n "$2" ]] || { printf 'Usage: MOVE <src> <dest>\n'; return 2; }
+    source="$(hdos_resolve "$1")" || return 1
+    destination="$(hdos_resolve "$2")" || return 1
+    [[ -e "$source" ]] || { printf 'H-DOS: source not found.\n' >&2; return 1; }
+    [[ "$source" != "$HDOS_ROOT_REAL" ]] || { printf 'H-DOS: cannot move the C:\\ root.\n' >&2; return 1; }
+    mv -- "$source" "$destination"
+}
+
+hdos_delete() {
+    local target
+    [[ -n "$1" ]] || { printf 'Usage: DEL <file>\n'; return 2; }
+    target="$(hdos_resolve "$1")" || return 1
+    [[ -f "$target" || -L "$target" ]] || {
+        printf 'H-DOS: DEL removes files only; target not found or is a directory.\n' >&2
+        return 1
+    }
+    rm -- "$target"
+}
+
+hdos_rename() {
+    local source destination
+    [[ -n "$1" && -n "$2" ]] || { printf 'Usage: REN <old> <new>\n'; return 2; }
+    source="$(hdos_resolve "$1")" || return 1
+    destination="$(hdos_resolve "$2")" || return 1
+    [[ -e "$source" ]] || { printf 'H-DOS: source not found.\n' >&2; return 1; }
+    [[ "$source" != "$HDOS_ROOT_REAL" ]] || { printf 'H-DOS: cannot rename the C:\\ root.\n' >&2; return 1; }
+    mv -- "$source" "$destination"
+}
+
+hdos_type() {
+    local target
+    [[ -n "$1" ]] || { printf 'Usage: TYPE <file>\n'; return 2; }
+    target="$(hdos_resolve "$1")" || return 1
+    [[ -f "$target" ]] || { printf 'H-DOS: file not found.\n' >&2; return 1; }
+    cat -- "$target"
+}
+
+hdos_run_program() {
+    local name="$1"
+    shift
+    local program=""
+    local candidate
+    local candidate_name
+    local program_real
+    local description
+
+    # DOS command names cannot select a path or a different drive.
+    if [[ "$name" == */* || "$name" == *\\* || "$name" == *:* ]]; then
+        printf 'H-DOS: programs must be invoked by name from C:\\BIN.\n' >&2
+        return 1
+    fi
+
+    # DOS command lookup is case-insensitive even on a case-sensitive host.
+    for candidate in "$HDOS_BIN_REAL"/*; do
+        [[ -e "$candidate" || -L "$candidate" ]] || continue
+        candidate_name="${candidate##*/}"
+        if [[ "${candidate_name,,}" == "${name,,}" ]]; then
+            program="$candidate"
+            break
+        fi
+    done
+
+    if [[ -z "$program" || ! -f "$program" || ! -x "$program" ]]; then
+        printf 'Bad command or file name: %s\n' "$name" >&2
+        return 127
+    fi
+
+    # Do not let a BIN symlink redirect execution outside C:\BIN.
+    program_real="$(realpath -e -- "$program" 2>/dev/null)" || return 126
+    case "$program_real" in
+        "$HDOS_BIN_REAL"/*) ;;
+        *)
+            printf 'H-DOS: executable resolves outside C:\\BIN.\n' >&2
+            return 126
+            ;;
+    esac
+
+    # Initial release deliberately launches ELF binaries only, not scripts.
+    description="$(file -b -- "$program_real" 2>/dev/null)"
+    if [[ "$description" != ELF\ * ]]; then
+        printf 'H-DOS: %s is not a supported native ELF executable.\n' "$name" >&2
+        return 126
+    fi
+
+    "$program_real" "$@"
+}
+
+# Establish the initial host working directory inside the virtual drive.
+builtin cd -- "$HDOS_CWD" || exit 1
+
+printf '\nH-Navigator DOS [Version %s]\n' "$HDOS_VERSION"
+printf 'Persistent workspace: %s\n\n' "$HDOS_BASE_SHORT"
+
+while (( HDOS_RUNNING )); do
+    printf '%s> ' "$(hdos_dos_path "$HDOS_CWD")"
+    IFS= read -r line || break
+    [[ -n "${line//[[:space:]]/}" ]] || continue
+
+    # The initial command grammar is whitespace-delimited. Quoted paths with
+    # spaces are intentionally deferred until the command parser is expanded.
+    read -r command rest <<< "$line"
+    command="${command^^}"
+    rest="${rest:-}"
+    args=()
+    if [[ -n "$rest" ]]; then
+        read -r -a args <<< "$rest"
+    fi
+
+    case "$command" in
+        DIR|LS)       hdos_dir "${args[0]:-}" ;;
+        CD|CHDIR)     hdos_cd "${args[0]:-}" ;;
+        MD|MKDIR)     hdos_mkdir "${args[0]:-}" ;;
+        RD|RMDIR)     hdos_rmdir "${args[0]:-}" ;;
+        COPY|CP)      hdos_copy "${args[0]:-}" "${args[1]:-}" ;;
+        MOVE|MV)      hdos_move "${args[0]:-}" "${args[1]:-}" ;;
+        DEL|ERASE)    hdos_delete "${args[0]:-}" ;;
+        REN|RENAME)   hdos_rename "${args[0]:-}" "${args[1]:-}" ;;
+        TYPE|CAT)     hdos_type "${args[0]:-}" ;;
+        CLS|CLEAR)    printf '\033[2J\033[H' ;;
+        VER)          printf 'H-Navigator DOS [Version %s\n' "$HDOS_VERSION]" ;;
+        HELP|/\?)     hdos_help ;;
+        EXIT|QUIT)    HDOS_RUNNING=0 ;;
+        *)
+            hdos_run_program "$command" "${args[@]}"
+            ;;
+    esac
+done
+
+printf 'Leaving H-Navigator DOS.\n'
+exit 0

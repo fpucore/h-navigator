@@ -2,8 +2,8 @@
 # Contributor: Greg White <gwhite@kupulau.com>
 
 pkgname=h-navigator
-pkgver=7.0.0
-pkgrel=5
+pkgver=7.0.0sp1
+pkgrel=2
 pkgdesc='A highly modified, privacy-hardened service runtime and web browser for GNU Operating System / H-Linux, built on Brave Origin (nightly).'
 codename=aaron
 arch=(x86_64)
@@ -21,7 +21,7 @@ conflicts=('brave-nightly-bin')
 replaces=('brave-nightly-bin')
 source=("$pkgname.sh")
 options=(!strip)
-source_x86_64=("https://github.com/brave/brave-browser/releases/download/v1.102.33/brave-browser-nightly_1.102.33_amd64.deb")
+source_x86_64=("https://github.com/brave/brave-browser/releases/download/v1.102.52/brave-browser-nightly_1.102.52_amd64.deb")
 sha512sums=('SKIP')
 sha512sums_x86_64=('SKIP')
 

@@ -2,7 +2,7 @@
 source /usr/local/lib/h-linux-env.hash
 
 # -----------------------------------------------------------------------------
-# H Navigator Installer - Version 7.0.0-5
+# H Navigator Installer - Version 7.0.0sp1
 # Copyright (c) 2026 Harmonious Platform Systems
 # https://www.freedompublishersunion.net
 #
@@ -20,7 +20,7 @@ export SRCDEST="/tex"
 
 LOGO_SOURCE="assets/h-navigator-logo-transparent_128px.png"
 LOGO_TARGET="$HOME/Pictures"
-DEB_NAME="brave-browser-nightly_1.102.33_amd64.deb"
+DEB_NAME="brave-browser-nightly_1.102.52_amd64.deb"
 DEB_PATH="$SRCDEST/$DEB_NAME"
 DSIGNED_NAME="${DEB_NAME}.dsigned"
 DSIGNED_PATH="$SRCDEST/$DSIGNED_NAME"
@@ -73,7 +73,7 @@ if [ ! -f "$DSIGNED_PATH" ]; then
     # Inject into extracted dir
     touch "$DEB_WORK_DIR/opt/brave.com/brave-nightly/VALIDATE"
 
-    echo "Repacking the archive..."
+    say "Patching archive..."
     fakeroot dpkg-deb -Zxz -b "$DEB_WORK_DIR" "$DEB_PATH" || { echo "Repack failed. Aborting."; exit 1; }
     rm -rf "$DEB_WORK_DIR"
 fi
@@ -166,7 +166,7 @@ echo "Profile interpreter installed."
 echo
 
 # Install additional components for Blackbox-hwm integration
-echo "Installing additional system components (extensions and modules linking)..."
+say "Installing additional components (extensions, modules linking, terminal console and H-DOS)..."
    # If these two dirs are not created already you are doing something wrong
 mkdir -p $HOME/.hwm
 mkdir -p $HOME/.hwm/scripts
@@ -195,15 +195,77 @@ chmod +x $HOME/.hwm/scripts/h_navigator_profile
    # Can be executed by pointing H Core to *exec, but symlinked for compatibility
 ln -s -f $HOME/.hwm/scripts/h_navigator_exec $HOME/.hwm/scripts/h_navigator
 cp -f assets/w3c.png $HOME/Pictures/w3c.png
-echo "Additional components installed."
-echo
+
+# Compile Rio terminal (as part of the Rust-based exec pipeline)
+sayln; and say "Compiling the terminal console..."
+
+    # Goto src dir
+goto components/src
+    # Clone git repo
+rm -fr rio; and git clone --depth=1 https://github.com/raphamorim/rio.git
+    # Goto repo dir
+goto rio
+    # Compile bin
+cargo build -p rioterm --release --no-default-features --features=x11
+
+    # Install bin+config > hard disk
+elevate copy target/release/rio /usr/local/bin/
+newdir-dev $HOME/.config/rio
+copy-dev $up/$up/$up/assets/config.toml $HOME/.config/rio/config.toml
+    
+    # Confirm to user
+sayln; and say "Terminal console has been compiled and installed."; and sayln
+
+# Return twice for next step
+goto $up/$up
+
+# -----------------------------------------------------------------------------
+# H-Navigator DOS (H-DOS) Installation
+# -----------------------------------------------------------------------------
+
+say "Compiling H-Navigator DOS (H-DOS)..."; and sayln
+
+# Compile launcher
+ccache clang src/h_dos.c -o h-dos || {
+    say "Failed to compile H-DOS. Aborting."
+    exit 1
+}
+
+# Install launcher
+elevate move-dev h-dos /usr/bin/h-dos
+
+# Install interpreter
+copy-dev scripts/h_dos $HOME/.hwm/scripts/h_dos
+
+# Initialize workspace without modifying existing contents (upgrade safe) / leave as Bash syntax
+mkdir -p "$HOME/.hwm/h-navigator/h-dos/"{system/config,bin,home,projects,temp,data}
+
+say "H-DOS compiled and installed."; and sayln
+
+# H-DOS end
+
+say "Additional components installed."; and sayln
+
+goto src/
+
+# Compile exec bin
+rustc -C opt-level=3 -C strip=symbols instructions.rs -o execute-bin
+newdir-dev $HOME/.hwm/scripts; and copy-dev $here/execute-bin $HOME/.hwm/scripts
+
+# Compile application menu execution bin
+rustc -C opt-level=3 -C strip=symbols h_navigator.rs -o h_navigator
+newdir-dev $HOME/.hwm/scripts/py-run
+copy-dev $here/h_navigator $HOME/.hwm/scripts/py-run/h_navigator
+
+sayln
 
 # Just clean sig file
 delete-dev -f *.zst.sig
 
 # Build and Installation confirmation
-echo
-echo "You have successfully installed (or updated) H Navigator!"
-echo
+say "You have successfully installed (or updated) H Navigator!"; and sayln
+
+say "To use H Navigator you need to point your application menu launcher to the executable binary:"
+say "  $HOME/.hwm/scripts/py-run/h_navigator"; and sayln
 
 #end
