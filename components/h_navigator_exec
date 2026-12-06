@@ -401,39 +401,47 @@ sayln; and say "Monitoring H Navigator PID: $BRAVE_PID"
 # Launch Sextant core monitor in a new terminal window
 SEXTANT_PATH="$(realpath "$(dirname "$0")/sextant.sh")"
 if [[ -x "$SEXTANT_PATH" ]]; then
-  if command -v cherry-terminal &>~/null/h-navigator.output; then
+  if command -v rio &>/dev/null; then
+    rio --title "⚓ SEXTANT — Core monitor for H Navigator | Blackbox-hwm" -e bash "$SEXTANT_PATH" --monitor "$BRAVE_PID" 1 "H Navigator" &>~/null/h-navigator.output &
+  elif command -v cherry-terminal &>/dev/null; then
     cherry-terminal --title "⚓ SEXTANT — Core monitor for H Navigator | Blackbox-hwm" -e bash "$SEXTANT_PATH" --monitor "$BRAVE_PID" 1 "H Navigator" &>~/null/h-navigator.output &
-  elif command -v xterm &>/dev/null; then
-    xterm -e bash "$SEXTANT_PATH" --monitor "$BRAVE_PID" 1 "H Navigator" &>/dev/null &
-  elif command -v gnome-terminal &>/dev/null; then
-    gnome-terminal -- bash "$SEXTANT_PATH" --monitor "$BRAVE_PID" 1 "H Navigator" &>/dev/null &
   else
-    echo "SEXTANT: no supported terminal found (cherry-terminal, xterm, gnome-terminal) — skipping monitor."
+    say "SEXTANT: no supported terminal console found — skipping monitor."
   fi
 else
-  echo "SEXTANT: sextant.sh not found or not executable at $SEXTANT_PATH — skipping monitor."
+  say "SEXTANT: sextant.sh not found or not executable at $SEXTANT_PATH — skipping monitor."
 fi
 
-# Keep enforcing title and ssl bypass crack
-( while [ -n "$BRAVE_PID" ] && ps -p "$BRAVE_PID" > /dev/null; do
-    # Search all windows belonging to master PID
-    WIDS=$(xdotool search --pid "$BRAVE_PID" 2>/dev/null)
-    for WID in $WIDS; do
-        # Check if currently trapped by SSL fake notice
-        CURRENT_NAME=$(xdotool getwindowname "$WID" 2>/dev/null)
-        if [[ "$CURRENT_NAME" == *"Privacy error"* ]]; then
-            xdotool windowactivate --sync "$WID"
-            sleep 0.5
-            xdotool type "thisisunsafe"
-            # Pause briefly so the page can reload before enforcement exec
-            sleep 2.5
-        fi
+# Start C++ window manager for title enforcement
+if [ -n "$BRAVE_PID" ]; then
+    "$HOME/.hwm/bin/h-navigator-window-manager" "$BRAVE_PID" &
+fi
 
-        # Apply the Singleton Jailbreak patched title
-        xdotool set_window --name "H Navigator [!CRACKED by cipheranarchist!]. Version 7.0.0 (Service Pack 1), built on Brave Origin. [Patched with Singleton Jailbreak]" "$WID"
+# Keep SSL bypass crack
+(
+    while [ -n "$BRAVE_PID" ] && ps -p "$BRAVE_PID" > /dev/null; do
+
+        # Search all windows belonging to master PID
+        WIDS=$(xdotool search --pid "$BRAVE_PID" 2>/dev/null)
+
+        for WID in $WIDS; do
+
+            # Check if currently trapped by SSL fake notice
+            CURRENT_NAME=$(xdotool getwindowname "$WID" 2>/dev/null)
+
+            if [[ "$CURRENT_NAME" == *"Privacy error"* ]]; then
+                xdotool windowactivate --sync "$WID"
+                sleep 0.5
+                xdotool type "thisisunsafe"
+
+                # Pause briefly so the page can reload
+                sleep 2.5
+            fi
+        done
+
+        sleep 2
     done
-    sleep 2
-  done ) &
+) &
 
 sayln
 
