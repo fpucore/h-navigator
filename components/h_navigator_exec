@@ -60,7 +60,7 @@ source /usr/local/lib/h-linux-env.hash
     fi
 
   # Configuration patch present
-    REQ_CONF="$HOME/.config/picom/picom.conf"
+    REQ_CONF="$HOME/.config/Zenit/Zenit.conf"
     REQ_STR="id:uu0aim3Biu8gaiqueewoh3Siqu5cuoHe"
 
     if [[ ! -f "$REQ_CONF" ]]; then

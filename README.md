@@ -86,7 +86,7 @@ To build and install H Navigator and its associated components on H-Linux:
 
 Chris McGimpsey-Jones <chrisjones.unixmen@gmail.com>
 
-(Safe-C components and integration) Chad Smith <chadsmith.software@gmail.com>
+(Safe-C components, integration, pull requests) Chad Smith <https://www.github.com/cs01>
 
 (cloaq) www1z4rd <https://www.github.com/www1z4rd>
 

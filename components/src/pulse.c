@@ -2,8 +2,11 @@
  * H Navigator Pulse
  * Safe-C implementation (C)
  *
- * Copyright (c) 2026 Harmonious Platform Systems
+ * Copyright (c) 2026-2027  Harmonious Platform Systems
  * https://www.freedompublishersunion.net
+ *
+ * Copyright (c) 2026       Chris McGimpsey-Jones <chrisjones.unixmen@gmail.com>
+ * Copyright (c) 2026       Chad Smith <chadsmith.software@gmail.com>
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v2.0. If a copy of the MPL was not distributed with this
@@ -41,9 +44,7 @@ static int safe_poll_single(struct pollfd *pfd, int timeout_ms)
 
 static ssize_t safe_read(int fd, char *__counted_by(len) buf, size_t len)
 {
-    __unsafe {
-        return read(fd, buf, len);
-    }
+    return read(fd, buf, len);
 }
 
 static int safe_streq(const char *__null_terminated a,
@@ -144,7 +145,7 @@ void handle_flatline(pid_t h_nav_pgid,
         kill(h_nav_pgid, SIGKILL);
 
         system("pkill -9 -f brave-browser-nightly");
-        system("pkill -9 -f [StringFilter]tant.sh");
+        system("pkill -9 -f sextant.sh");
     }
 
     /*
@@ -191,7 +192,7 @@ int main(int argc, const char *__null_terminated argv[])
     const char *__null_terminated pulse_name = argv[1];
 
     /*
-     * Validate pulse iden[StringFilter]y.
+     * Validate pulse identity.
      */
     if (!safe_streq(pulse_name, "neck") &&
         !safe_streq(pulse_name, "wrist")) {
@@ -205,7 +206,7 @@ int main(int argc, const char *__null_terminated argv[])
     }
 
     /*
-     * Parse PGID safely: validate digits first, then p[StringFilter] NULL for endptr.
+     * Parse PGID safely: validate digits first, then pass NULL for endptr.
      */
     if (!is_strict_digits(argv[2])) {
         fprintf(stderr, "Invalid PGID provided.\n");
