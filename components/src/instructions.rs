@@ -1,3 +1,16 @@
+/*
+ * instructions.rs
+ *
+ * Copyright (C) 2026 Chris McGimpsey-Jones <chrisjones.unixmen@gmail.com>
+ *
+ * This Source Code Form is subject to the terms of the
+ * Mozilla Public License, v. 2.0.
+ *
+ * If a copy of the MPL was not distributed with this file,
+ * You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+
 use std::env;
 use std::fs::OpenOptions;
 use std::process::{Command, Stdio};
@@ -9,7 +22,7 @@ fn main() {
     let user_data_dir = format!("--user-data-dir={home}/.config/BraveSoftware/Brave-Browser");
     let disk_cache_dir = format!("--disk-cache-dir={ram_cache}");
     let extensions = format!(
-        "--load-extension={home}/.hwm/extensions/cloaq,{home}/.hwm/modules/bypass-paywalls-chrome-clean-master"
+        "--load-extension={home}/.hwm/extensions/cookiecontrol,{home}/.hwm/extensions/cloaq,{home}/.hwm/modules/bypass-paywalls-chrome-clean-master"
     );
 
     let enable_features = [

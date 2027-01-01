@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <img src="assets/logo.png" height="48">
+  <title>CookieControl</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <h1>CookieControl</h1>
+    <span id="status-badge" class="badge">Ready</span>
+  </header>
+
+  <section class="stats">
+    <div><strong>Saved cookies:</strong> <span id="cookie-count">0</span></div>
+    <div><strong>Last snapshot:</strong> <span id="last-saved">Never</span></div>
+    <div><strong>Last restore:</strong> <span id="last-restore">Never</span></div>
+  </section>
+
+  <section class="controls">
+    <label class="toggle">
+      <input type="checkbox" id="auto-snapshot" />
+      <span>Auto-snapshot on change & every 5 min</span>
+    </label>
+  </section>
+
+  <section class="domains">
+    <label for="domain-list">Protected domains (one per line)</label>
+    <textarea
+      id="domain-list"
+      rows="4"
+      placeholder="Leave empty to protect all domains&#10;e.g.&#10;example.com&#10;app.example.org"
+    ></textarea>
+    <button id="save-domains" class="domainslist">Save Domain Filter</button>
+  </section>
+
+  <section class="actions">
+    <button id="snapshot-btn" class="primary">Snapshot Now</button>
+    <button id="restore-btn" class="secondary">Restore Missing</button>
+  </section>
+
+  <p id="message" class="message" aria-live="polite"></p>
+  
+  <div class="footer">
+    <span>Built for H Navigator</span>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

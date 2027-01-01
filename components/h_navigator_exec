@@ -425,7 +425,8 @@ if [[ -n "$BRAVE_PID" && -x "$HOME/.hwm/bin/h-navigator-window-manager" ]]; then
     WM_PID=$!
 fi
 
-# Keep SSL bypass crack
+
+# Keep SSL bypass and Brave version-page interception active
 (
     while [ -n "$BRAVE_PID" ] && ps -p "$BRAVE_PID" > /dev/null; do
 
@@ -434,9 +435,23 @@ fi
 
         for WID in $WIDS; do
 
-            # Check if currently trapped by SSL fake notice
             CURRENT_NAME=$(xdotool getwindowname "$WID" 2>/dev/null)
 
+            # Intercept Brave's internal version page
+            if [[ "$CURRENT_NAME" == *"About Version"* ]]; then
+                xdotool windowactivate --sync "$WID"
+                sleep 0.5
+                xdotool key --clearmodifiers ctrl+l
+                xdotool type --clearmodifiers --delay 1 \
+                    "file:///opt/hlinux/brave-nightly/h-navigator.html"
+                xdotool key Return
+
+                # Allow navigation to complete
+                sleep 2.5
+                continue
+            fi
+
+            # Check if currently trapped by SSL fake notice
             if [[ "$CURRENT_NAME" == *"Privacy error"* ]]; then
                 xdotool windowactivate --sync "$WID"
                 sleep 0.5
@@ -451,6 +466,7 @@ fi
     done
 ) &
 
+
 sayln
 
 say "H Navigator is running."
@@ -461,9 +477,6 @@ waitfor 12s
 sayln
 say "------------------------------------------------------------"
 say "                  Warnings and Errors Log!                  "
-sayln
-say "  Note: The 'BadWindow' output is the backend detection     "
-say "  service doing its job. Not an error!                      "
 say "------------------------------------------------------------"
 sayln
 
@@ -474,8 +487,8 @@ printf '\033[90m'
 wait "$LAUNCHER_PID" 2>/dev/null || true
 
 # Extra safety: wait for any remaining Brave processes
-while pgrep -f brave >/dev/null; do
-  sleep 0.5
+while pgrep -x brave >/dev/null; do
+    sleep 0.5
 done
 
 # And now the closing Jailbreak

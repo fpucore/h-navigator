@@ -3,13 +3,14 @@
 
 pkgname=h-navigator
 pkgver=7.0.0sp1
-pkgrel=3
+pkgrel=8
 pkgdesc='A highly modified, privacy-hardened service runtime and web browser for GNU Operating System / H-Linux, built on Brave Origin (nightly).'
 codename=aaron
 arch=(x86_64)
 url='https://www.freedompublishersunion.net/h-linux.html'
 license=('MPL2')
-depends=('x86_64-vendor' 'gcc' 'clang' 'ccache' 'gtk3' 'fakeroot' 'dpkg' 'nss' 'alsa-lib' 'libxss' 'ttf-font' 'bc' 'nullfsvfs-dkms' 'dust')
+# DO NOT change the deps as they are essential for specific functions in H Navigator
+depends=('x86_64-vendor' 'gtk3' 'gcc' 'clang' 'ccache' 'fakeroot' 'dpkg' 'nss' 'alsa-lib' 'libxss' 'ttf-font' 'bc' 'nullfsvfs-dkms' 'dust' 'xdotool')
 optdepends=('cups: Printer support'
             'mesa: Hardware accelerated rendering'
             'mesa-amber: Alternate hardware accelerated rendering'
@@ -21,7 +22,7 @@ conflicts=('brave-nightly-bin')
 replaces=('brave-nightly-bin')
 source=("$pkgname.sh")
 options=(!strip)
-source_x86_64=("https://github.com/brave/brave-browser/releases/download/v1.103.33/brave-browser-nightly_1.103.33_amd64.deb")
+source_x86_64=("https://github.com/brave/brave-browser/releases/download/v1.104.44/brave-browser-nightly_1.104.44_amd64.deb")
 sha512sums=('SKIP')
 sha512sums_x86_64=('SKIP')
 

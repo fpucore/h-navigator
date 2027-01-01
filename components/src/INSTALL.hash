@@ -20,11 +20,12 @@ export SRCDEST="/tex"
 
 LOGO_SOURCE="assets/h-navigator-logo-transparent_128px.png"
 LOGO_TARGET="$HOME/Pictures"
-DEB_NAME="brave-browser-nightly_1.103.33_amd64.deb"
+DEB_NAME="brave-browser-nightly_1.104.44_amd64.deb"
 DEB_PATH="$SRCDEST/$DEB_NAME"
 DSIGNED_NAME="${DEB_NAME}.dsigned"
 DSIGNED_PATH="$SRCDEST/$DSIGNED_NAME"
 HASH_PATH="$SRCDEST/${DSIGNED_NAME}.sha512"
+EXPECT_VER="7.0.0sp1-8"
 
 echo -e "\033[1;36m[i] Checking package cache integrity in /tex...\033[0m"
 
@@ -81,9 +82,95 @@ fi
 
 # Build package with -i argument removed. Install handled seperately by NLP
 makepkg -sfC || { echo "Build failed. Aborting."; exit 1; }
-#-s = dep check
-#-f = force build
-#-C = clean build
+# -s = dep check
+# -f = force build
+# -C = clean build
+
+
+# -----------------------------------------------------------------------------
+# H-Navigator Provenance Gate
+# -----------------------------------------------------------------------------
+
+BRAVE_VERSION="1.104.44"
+CHROMIUM_VERSION="160.0.8195.60"
+
+EXPECTED_BRAVE_CORE="79b23d86a1447271eb5b05150da4c4726c82cac2"
+EXPECTED_CHROMIUM="c63758ea9983d2ff472db32bdb71892d3cae06c5"
+
+PROVENANCE_URL="https://raw.githubusercontent.com/brave/brave-core/v${BRAVE_VERSION}/package.json"
+
+say "[i] Verifying Brave source provenance..."
+
+PACKAGE_JSON=$(curl -fsSL "$PROVENANCE_URL") || {
+    say "[FATAL] Unable to retrieve Brave release metadata."; and exit 1
+}
+
+DECLARED_CHROMIUM=$(printf '%s' "$PACKAGE_JSON" |
+    jq -er '.config.projects.chrome.tag') || {
+    say "[FATAL] Chromium dependency missing from Brave metadata."; and exit 1
+}
+
+CHROMIUM_REPOSITORY=$(printf '%s' "$PACKAGE_JSON" |
+    jq -er '.config.projects.chrome.repository.url') || {
+    say "[FATAL] Chromium repository missing from Brave metadata."; and exit 1
+}
+
+[ "$DECLARED_CHROMIUM" = "$CHROMIUM_VERSION" ] || {
+    say "[FATAL] Chromium version mismatch."; and exit 1
+}
+
+[ "$CHROMIUM_REPOSITORY" = "https://chromium.googlesource.com/chromium/src.git" ] || {
+    say "[FATAL] Unexpected Chromium source repository."; and exit 1
+}
+
+BRAVE_CORE_REVISION=$(curl -fsSL \
+    "https://api.github.com/repos/brave/brave-core/commits/v${BRAVE_VERSION}" |
+    jq -er '.sha') || {
+    say "[FATAL] Unable to resolve Brave Core revision."; and exit 1
+}
+
+CHROMIUM_REVISION=$(curl -fsSL \
+    "https://chromium.googlesource.com/chromium/src/+/refs/tags/${CHROMIUM_VERSION}?format=JSON" |
+    sed '1d' | jq -er '.commit') || {
+    say "[FATAL] Unable to resolve Chromium revision."; and exit 1
+}
+
+[[ "$BRAVE_CORE_REVISION" =~ ^[a-f0-9]{40}$ ]] || {
+    say "[FATAL] Invalid Brave Core revision."; and exit 1
+}
+
+[[ "$CHROMIUM_REVISION" =~ ^[a-f0-9]{40}$ ]] || {
+    say "[FATAL] Invalid Chromium revision."; and exit 1
+}
+
+[ "$BRAVE_CORE_REVISION" = "$EXPECTED_BRAVE_CORE" ] || {
+    say "[FATAL] Brave Core revision mismatch."; and exit 1
+}
+
+[ "$CHROMIUM_REVISION" = "$EXPECTED_CHROMIUM" ] || {
+    say "[FATAL] Chromium revision mismatch."; and exit 1
+}
+
+say "[OK] Brave Core: $BRAVE_CORE_REVISION"
+say "[OK] Chromium:   $CHROMIUM_REVISION"
+say "[OK] Source provenance verified."
+# -----------------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+# Build H-Navigator Manifest Generator
+# -----------------------------------------------------------------------------
+
+say "[RUST] Building H-Navigator manifest generator..."
+
+cargo build --release \
+    --manifest-path components/tools/hnav-manifest/Cargo.toml || {
+        say "[FATAL] hnav-manifest compilation failed. Aborting."; and exit 1
+    }
+
+say "[OK] Manifest generator compiled."
+# -----------------------------------------------------------------------------
+
 
 # -----------------------------------------------------------------------------
 # Post-Flight: Process new downloads into the .dsigned source of truth
@@ -114,17 +201,61 @@ if [ ! -f "$DSIGNED_PATH" ] && [ -f "$DEB_PATH" ]; then
 fi
 # -----------------------------------------------------------------------------
 
+
 # Install package with NLP
-nlp -U *.zst
+nlp -U "$PWD"/*.zst
+
+# Verify installed package version independently of NLP's exit status
+INSTALLED_VERSION=$(nlp -Q h-navigator | awk '{print $2}')
+
+if [ "$INSTALLED_VERSION" != "$EXPECT_VER" ]; then
+    say "[FATAL] H-Navigator upgrade verification failed."
+    say "[FATAL] Expected: $EXPECT_VER"
+    say "[FATAL] Installed: ${INSTALLED_VERSION:-unknown}"; and exit 1
+fi
+
+say "[OK] H-Navigator package installation verified."
 
 # Backup original launch script
-echo "Engaging in pre-patch safety procedure..."
-elevate cp -f /opt/hlinux/brave-nightly/brave-browser-nightly /opt/hlinux/brave-nightly/brave-browser-nightly.bk
+say "Engaging in pre-patch safety procedure..."
+elevate cp -f /opt/hlinux/brave-nightly/brave-browser-nightly \
+    /opt/hlinux/brave-nightly/brave-browser-nightly.bk || {
+        say "[FATAL] Unable to back up original launcher. Aborting."; and exit 1
+    }
 
 # Patch the launch script
 say "Installing patch..."
-elevate cp -f patch/brave-browser-nightly /opt/hlinux/brave-nightly/brave-browser-nightly
-say "Patched."; and sayln
+elevate cp -f patch/brave-browser-nightly \
+    /opt/hlinux/brave-nightly/brave-browser-nightly || {
+        say "[FATAL] Unable to install launcher patch. Aborting."; and exit 1
+    }
+
+say "Patched."
+and sayln
+
+
+# -----------------------------------------------------------------------------
+# Generate H-Navigator Browser Manifest
+# -----------------------------------------------------------------------------
+
+say "[RUST] Generating Brave build manifest..."
+
+elevate components/tools/hnav-manifest/target/release/hnav-manifest \
+    --browser-dir /opt/hlinux/brave-nightly \
+    --output /opt/hlinux/brave-nightly/h-navigator.json \
+    --html-template components/tools/hnav-manifest/h-navigator.html.in \
+    --html-output /opt/hlinux/brave-nightly/h-navigator.html \
+    --profile-path "$HOME/.config/BraveSoftware/Brave-Browser/Default" \
+    --expected-brave-version "$BRAVE_VERSION" \
+    --expected-chromium-version "$CHROMIUM_VERSION" \
+    --brave-core-revision "$BRAVE_CORE_REVISION" \
+    --chromium-revision "$CHROMIUM_REVISION" || {
+        say "[FATAL] Browser manifest generation failed. Aborting."; and exit 1
+    }
+
+say "[OK] Browser manifest generated."
+# -----------------------------------------------------------------------------
+
 
 # Clean up installation archives
 say "Cleaning up my mess..."
@@ -178,6 +309,7 @@ mkdir -p $HOME/.hwm/modules
 
 cp -f components/h_navigator* $HOME/.hwm/scripts
 cp -f components/sextant* $HOME/.hwm/scripts
+cp -rf components/cookiecontrol $HOME/.hwm/extensions
 cp -rf components/cloaq $HOME/.hwm/extensions
 cp $LOGO_SOURCE $LOGO_TARGET
 
@@ -217,7 +349,7 @@ say "Compiling the terminal console..."
     # Goto src dir
 goto components/src
     # Clone git repo
-reap -r rio; and git clone --depth=1 https://github.com/raphamorim/rio.git
+#reap -r rio; and git clone --depth=1 https://github.com/raphamorim/rio.git    # < For now leave this commented out
     # Goto repo dir
 goto rio
     # Compile bin

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>H-Navigator — Browser Build Information</title>
+
+    <style>
+        :root {
+            color-scheme: dark;
+
+            --black: #000000;
+            --surface: #080000;
+            --red: #E00000;
+            --bright-red: #FF2020;
+            --dark-red: #500000;
+            --white: #FFFFFF;
+            --soft-white: #CCCCCC;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            background: var(--black);
+        }
+
+        body {
+            margin: 0;
+            padding: 48px 24px;
+            background: var(--black);
+            color: var(--white);
+            font-family: "Source Code Pro", "DejaVu Sans Mono",
+                         monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            padding: 0 0 26px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--red);
+        }
+
+        .brand {
+            margin: 0;
+            color: var(--white);
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .brand span {
+            color: var(--bright-red);
+        }
+
+        .subtitle {
+            margin-top: 8px;
+            color: var(--soft-white);
+            font-size: 12px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .manifest {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        .section {
+            border: 1px solid var(--dark-red);
+            background: var(--surface);
+        }
+
+        .section-title {
+            margin: 0;
+            padding: 12px 16px;
+            color: var(--bright-red);
+            background: var(--black);
+            border-bottom: 1px solid var(--dark-red);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .entries {
+            padding: 4px 16px;
+        }
+
+        .entry {
+            display: grid;
+            grid-template-columns: minmax(180px, 30%) minmax(0, 1fr);
+            gap: 20px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--dark-red);
+        }
+
+        .entry:last-child {
+            border-bottom: none;
+        }
+
+        .key {
+            color: var(--red);
+            overflow-wrap: anywhere;
+        }
+
+        .value {
+            color: var(--white);
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .empty {
+            color: var(--soft-white);
+            font-style: italic;
+        }
+
+        footer {
+            margin-top: 36px;
+            padding-top: 16px;
+            border-top: 1px solid var(--dark-red);
+            color: var(--soft-white);
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        footer span {
+            color: var(--bright-red);
+        }
+
+        @media (max-width: 650px) {
+            body {
+                padding: 28px 14px;
+            }
+
+            .brand {
+                font-size: 23px;
+            }
+
+            .entry {
+                grid-template-columns: 1fr;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+
+        <header>
+            <h1 class="brand">H-NAVIGATOR</h1>
+            <div class="subtitle">Browser Build Information</div>
+        </header>
+
+        <div id="manifest" class="manifest"></div>
+
+        <footer>
+            H-NAVIGATOR &nbsp;<span>|</span>&nbsp;
+            BROWSER BUILD INFORMATION
+        </footer>
+
+    </main>
+
+    <script type="application/json" id="manifest-data">
+__HNAV_MANIFEST_JSON__
+    </script>
+
+    <script>
+        "use strict";
+
+        const manifest = JSON.parse(
+            document.getElementById("manifest-data").textContent
+        );
+
+        const container = document.getElementById("manifest");
+
+        function formatLabel(key) {
+            return key
+                .replace(/_/g, " ")
+                .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+                .replace(/\b\w/g, character => character.toUpperCase());
+        }
+
+        function formatValue(value) {
+            if (value === null || value === undefined) {
+                return "Null";
+            }
+
+            if (typeof value === "boolean") {
+                return value ? "Yes" : "No";
+            }
+
+            if (Array.isArray(value)) {
+                return value.length
+                    ? value.map(item => String(item)).join(", ")
+                    : "None";
+            }
+
+            if (typeof value === "object") {
+                return JSON.stringify(value);
+            }
+
+            return String(value);
+        }
+
+        function createEntry(key, value) {
+            const entry = document.createElement("div");
+            entry.className = "entry";
+
+            const label = document.createElement("div");
+            label.className = "key";
+            label.textContent = formatLabel(key);
+
+            const content = document.createElement("div");
+            content.className = "value";
+
+            const formatted = formatValue(value);
+            content.textContent = formatted;
+
+            if (
+                value === null ||
+                value === undefined ||
+                (Array.isArray(value) && value.length === 0)
+            ) {
+                content.classList.add("empty");
+            }
+
+            entry.append(label, content);
+
+            return entry;
+        }
+
+        function createSection(name, object) {
+            const section = document.createElement("section");
+            section.className = "section";
+
+            const heading = document.createElement("h2");
+            heading.className = "section-title";
+            heading.textContent = formatLabel(name);
+
+            const entries = document.createElement("div");
+            entries.className = "entries";
+
+            // Object.entries preserves the JSON property order.
+            for (const [key, value] of Object.entries(object)) {
+                entries.appendChild(createEntry(key, value));
+            }
+
+            section.append(heading, entries);
+
+            return section;
+        }
+
+        // Render top-level manifest properties in their original order.
+        for (const [key, value] of Object.entries(manifest)) {
+            if (
+                value !== null &&
+                typeof value === "object" &&
+                !Array.isArray(value)
+            ) {
+                container.appendChild(createSection(key, value));
+            } else {
+                container.appendChild(createSection(key, { [key]: value }));
+            }
+        }
+    </script>
+</body>
+</html>

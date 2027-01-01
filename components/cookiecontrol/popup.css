@@ -1,0 +1,140 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 300px;
+  margin: 0;
+  padding: 14px;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-size: 13px;
+  color: #ffffff;
+  background: #000000;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.badge {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #99cc33;
+  color: white;
+}
+
+.stats {
+  background: white;
+  color: black;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.controls {
+  margin-bottom: 10px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.domains {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.domains label {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 6px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+#auto-snapshot {
+  accent-color: blue;
+  cursor: pointer;
+}
+
+#auto-snapshot:hover {
+  accent-color: #1d4ed8;
+}
+
+button {
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.domainslist {
+  background: gray;
+  color: white;
+}
+
+button.domainslist:hover {
+  background: lightgray;
+}
+
+button.primary {
+  background: blue;
+  color: white;
+}
+
+button.primary:hover {
+  background: #1d4ed8;
+}
+
+button.secondary {
+  background: gray;
+  color: white;
+}
+
+button.secondary:hover {
+  background: lightgray;
+}
+
+.message {
+  margin: 8px 0 0;
+  font-size: 12px;
+  min-height: 16px;
+  color: #065f46;
+}
+
+.footer {
+  text-align: right;
+  font-weight: 600;
+  font-size: 12px;
+}

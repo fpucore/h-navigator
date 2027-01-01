@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "CookieControl",
+  "version": "0.0.2",
+  "description": "Continuously snapshots designated cookies, and restores missing ones on web browser startup.",
+  "icons": {
+      "16": "assets/logo16.png",
+      "32": "assets/logo32.png",
+      "48": "assets/logo48.png",
+      "128": "assets/logo128.png",
+      "256": "assets/logo256.png",
+      "512": "assets/logo.png"
+  },
+  "permissions": ["cookies", "storage", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "CookieControl",
+    "default_popup": "popup.html"
+  }
+}
